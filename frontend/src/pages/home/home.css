@@ -2,3 +2,31 @@
   width: 100%;
   min-height: calc(100vh - 80px);
 }
+
+.home-banner-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 0 64px;
+  display: flex;
+  justify-content: center;
+}
+
+.home-banner-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+@media (max-width: 900px) and (min-width: 721px) {
+  .home-banner-container {
+    max-width: 720px;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-banner-container {
+    padding: 0 16px 40px;
+  }
+}

@@ -1,10 +1,12 @@
 import './categories.css'
-import inverterImg from './../../../assets/Products/Inverter.png'
+import inverterImg from './../../../assets/Products/inverter.png'
 import automotiveImg from './../../../assets/Products/locomotive.png'
 import inverterBatteryImg from './../../../assets/Products/Inverter battery.png'
 import solarImg from './../../../assets/Products/solar.png'
 import liftImg from './../../../assets/Products/Lift.png'
 import industrialImg from './../../../assets/Products/industrial.png'
+import gensetImg from './../../../assets/Products/genset.png'
+import UPSImg from './../../../assets/Products/UPS.png'
 
 interface Category {
   id: string
@@ -50,6 +52,18 @@ const CATEGORIES: Category[] = [
     image: industrialImg,
     href: '#industrial-battery',
   },
+  {
+    id: 'genset',
+    name: 'Genset',
+    image: gensetImg,
+    href: '#genset',
+  },
+  {
+    id: 'UPS systems',
+    name: 'UPS Systems',
+    image: UPSImg,
+    href: '#UPS'
+  }
 ]
 
 const Categories = () => {
@@ -59,7 +73,6 @@ const Categories = () => {
         <div className="categories-header">
           <div className="categories-badge">
             <span className="badge-line" />
-            <span className="badge-text">PRODUCT CATEGORIES</span>
           </div>
           <h2 className="categories-title">Shop by Category</h2>
           <p className="categories-subtitle">
@@ -70,7 +83,7 @@ const Categories = () => {
         <div className="categories-grid">
           {CATEGORIES.map((cat) => (
             <a key={cat.id} href={cat.href} className="category-card">
-              <div className="category-circle">
+              <div className="category-box">
                 <img
                   src={cat.image}
                   alt={cat.name}

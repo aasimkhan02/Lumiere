@@ -1,14 +1,18 @@
 import './home.css'
 import Hero from '../../components/sections/hero/hero.tsx'
-import FeaturesBand from '../../components/sections/features-band/features-band.tsx'
+import StatsBand from '../../components/sections/stats-band/stats-band.tsx'
 import Categories from '../../components/sections/categories/categories.tsx'
+import exideImg from './../../assets/Exide.png'
 
 const Home = () => {
   return (
     <main className="home">
       <Hero />
-      <FeaturesBand />
+      <StatsBand />
       <Categories />
+      <div className="home-banner-container">
+        <img className="home-banner-img" src={exideImg} alt="Exide" />
+      </div>
     </main>
   )
 }
