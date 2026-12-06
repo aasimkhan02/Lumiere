@@ -16,7 +16,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     label: 'Products',
-    href: '#products',
+    href: '/products',
     subItems: [
       { label: 'Automotive Batteries', href: '#automotive' },
       { label: 'Inverter & UPS Batteries', href: '#inverter-ups' },
@@ -44,7 +44,6 @@ const Navbar = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [expandedMobileDropdowns, setExpandedMobileDropdowns] = useState<Record<string, boolean>>({})
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
     if (isMobileMenuOpen) {
       document.body.style.overflow = 'hidden'
@@ -56,7 +55,6 @@ const Navbar = () => {
     }
   }, [isMobileMenuOpen])
 
-  // Close mobile menu on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -86,15 +84,12 @@ const Navbar = () => {
   return (
     <header className="navbar-wrapper">
       <nav className="navbar" aria-label="Main Navigation">
-        {/* Left: Brand Logo & Title */}
         <div className="navbar-left">
           <a href="/" className="navbar-brand" onClick={closeMobileMenu}>
             <img src={logo} alt="Lumiere Logo" className="navbar-logo-img" />
             <span className="navbar-brand-name">Lumiere</span>
           </a>
         </div>
-
-        {/* Center: Navigation Links (Desktop & Tablet) */}
         <ul className="navbar-center">
           {NAV_ITEMS.map((item) => (
             <li
@@ -126,8 +121,6 @@ const Navbar = () => {
                   </svg>
                 )}
               </a>
-
-              {/* Desktop Dropdown Menu */}
               {item.subItems && activeDropdown === item.label && (
                 <ul className="navbar-dropdown">
                   {item.subItems.map((sub) => (
@@ -143,9 +136,8 @@ const Navbar = () => {
           ))}
         </ul>
 
-        {/* Right: Actions */}
         <div className="navbar-right">
-          {/* Search Icon */}
+    
           <button type="button" className="navbar-icon-btn" aria-label="Search">
             <svg
               width="20"
@@ -162,7 +154,7 @@ const Navbar = () => {
             </svg>
           </button>
 
-          {/* Cart Icon */}
+
           <a href="#cart" className="navbar-icon-btn" aria-label="Shopping Cart">
             <svg
               width="20"
@@ -180,12 +172,10 @@ const Navbar = () => {
             </svg>
           </a>
 
-          {/* Desktop/Tablet CTA Button */}
           <button type="button" className="navbar-action-btn desktop-cta">
             Book a Service
           </button>
 
-          {/* Mobile Hamburger Toggle Button */}
           <button
             type="button"
             className={`navbar-hamburger ${isMobileMenuOpen ? 'open' : ''}`}
@@ -200,7 +190,7 @@ const Navbar = () => {
         </div>
       </nav>
 
-      {/* Mobile Slide-Out Drawer & Backdrop Overlay */}
+
       <div
         className={`navbar-overlay ${isMobileMenuOpen ? 'visible' : ''}`}
         onClick={closeMobileMenu}
