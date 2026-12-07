@@ -1,12 +1,10 @@
 import './products.css'
 
-const products = () => {
+const Products = () => {
   return (
-    <div className='products'>
-
-        
-    </div>
+    <main className="products">
+    </main>
   )
 }
 
-export default products
+export default Products

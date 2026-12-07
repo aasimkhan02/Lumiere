@@ -1,6 +1,9 @@
 .hero {
   width: 100%;
-  padding: clamp(112px, 8.5vw, 160px) clamp(24px, 4vw, 72px) clamp(64px, 5.5vw, 104px);
+  min-height: clamp(640px, 84vh, 880px);
+  padding: clamp(128px, 10vw, 180px) clamp(24px, 4vw, 72px) clamp(88px, 8vw, 140px);
+  display: flex;
+  align-items: center;
   background-color: #ffffff;
   background-repeat: no-repeat;
   background-size: cover;
@@ -205,7 +208,8 @@
 
 @media (max-width: 968px) {
   .hero {
-    padding: 96px 24px 48px;
+    min-height: 0;
+    padding: 112px 24px 64px;
     background-position: center;
   }
 
@@ -238,7 +242,7 @@
 
 @media (max-width: 480px) {
   .hero {
-    padding: 88px 16px 36px;
+    padding: 100px 16px 48px;
     background-position: center;
   }
 

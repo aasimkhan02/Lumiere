@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import './navbar.css'
-import logo from './../../../assets/Logo.png'
+import logo from '@/assets/Logo.png'
 
 interface SubItem {
   label: string

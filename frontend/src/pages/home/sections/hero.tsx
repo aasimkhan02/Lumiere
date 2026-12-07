@@ -1,31 +1,36 @@
 import { useState, useEffect } from "react"
 import "./hero.css"
-import heroImg from './../../../assets/products.webp'
-import heroBg from './../../../assets/hero background.png'
+import heroImg from '@/assets/products.webp'
+import heroBg from '@/assets/hero background.png'
+
+
 
 const getStoreStatus = () => {
   const now = new Date()
   const day = now.getDay()
   const currentMinutes = now.getHours() * 60 + now.getMinutes()
 
-  const isSunday = day === 0
-  const openMinutes = isSunday ? 600 : 540
-  const closeMinutes = isSunday ? 960 : 1230
+  const isFriday = day === 5
 
-  const isOpen = currentMinutes >= openMinutes && currentMinutes < closeMinutes
+  const openMinutes = 600
+  const closeMinutes = 1290
+
+  const isOpen = !isFriday && currentMinutes >= openMinutes && currentMinutes < closeMinutes
 
   return {
     isOpen,
-    label: isOpen ? 'Open Now' : 'Closed',
-    detail: isOpen
-      ? `Closes at ${isSunday ? '4:00 PM' : '8:30 PM'}`
-      : isSunday
-        ? 'Opens Mon 9:00 AM'
+    label: isFriday ? 'Closed Today' : isOpen ? 'Open Now' : 'Closed',
+    detail: isFriday
+      ? 'Opens Saturday 10:00 AM'
+      : isOpen
+        ? 'Closes at 9:30 PM'
         : currentMinutes < openMinutes
-          ? 'Opens today 9:00 AM'
-          : 'Opens tomorrow 9:00 AM',
+          ? 'Opens today 10:00 AM'
+          : 'Opens tomorrow 10:00 AM',
   }
 }
+
+
 
 const Hero = () => {
   const [status, setStatus] = useState(getStoreStatus)

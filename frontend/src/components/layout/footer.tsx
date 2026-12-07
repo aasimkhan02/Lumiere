@@ -1,5 +1,5 @@
 import './footer.css'
-import logo from '../../../assets/Logo.png'
+import logo from '@/assets/Logo.png'
 
 const PRODUCT_LINKS = [
   { label: 'Automotive Batteries (Car & Bike)', href: '#automotive' },

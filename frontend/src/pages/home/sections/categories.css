@@ -1,0 +1,104 @@
+.categories-band {
+  width: 100%;
+  background-color: #ffffff;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  padding: clamp(12px, 1.4vw, 20px) clamp(20px, 3.5vw, 64px);
+}
+
+.categories-band-container {
+  width: 100%;
+  max-width: min(1520px, 92vw);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(4px, 0.8vw, 12px);
+  align-items: stretch;
+}
+
+.category-band-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: clamp(12px, 1.1vw, 16px) clamp(8px, 0.8vw, 12px);
+  border-radius: 12px;
+  text-decoration: none;
+  background-color: transparent;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.category-band-item:hover,
+.category-band-item:focus-visible {
+  background-color: red;
+  outline: none;
+}
+
+.category-band-icon-box {
+  width: clamp(48px, 3.8vw, 60px);
+  height: clamp(48px, 3.8vw, 60px);
+  padding: 4px;
+  border-radius: 10px;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.category-band-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  display: block;
+}
+
+.category-band-name {
+  font-family: var(--font-heading);
+  font-size: clamp(0.725rem, 0.8vw, 0.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--primary-text);
+  text-align: center;
+  letter-spacing: -0.01em;
+  transition: color 0.2s ease;
+}
+
+.category-band-item:hover .category-band-name,
+.category-band-item:focus-visible .category-band-name {
+  color: #ffffff;
+}
+
+@media (max-width: 960px) {
+  .categories-band {
+    padding: 12px 16px;
+  }
+
+  .categories-band-container {
+    grid-template-columns: repeat(8, minmax(112px, 1fr));
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .categories-band-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-band-item {
+    padding: 12px 8px;
+  }
+
+  .category-band-icon-box {
+    width: 48px;
+    height: 48px;
+  }
+
+  .category-band-name {
+    font-size: 0.775rem;
+  }
+}
