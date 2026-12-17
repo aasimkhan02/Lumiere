@@ -1,5 +1,5 @@
 import app from './app.js'
-import { pool, testDbConnection } from './config/db.js'
+import { authPool, testDbConnection } from './config/db.js'
 import { env } from './config/env.js'
 
 const startServer = async () => {
@@ -13,9 +13,10 @@ const startServer = async () => {
   })
 
   const shutdown = async () => {
-    server.close(async () => {
-      await pool.end()
-      process.exit(0)
+    server.close(() => {
+      authPool.end(() => {
+        process.exit(0)
+      })
     })
   }
 

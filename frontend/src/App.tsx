@@ -1,8 +1,14 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Navbar from '@/components/layout/navbar.tsx'
 import Footer from '@/components/layout/footer.tsx'
+import ProtectedRoute from '@/components/ui/protected-route.tsx'
 import Home from '@/pages/home/home.tsx'
 import Products from '@/pages/products/products.tsx'
+import Login from '@/pages/login/login.tsx'
+import Register from '@/pages/register/register.tsx'
+import ForgotPassword from '@/pages/forgot-password/forgot-password.tsx'
+import ResetPassword from '@/pages/reset-password/reset-password.tsx'
+import Account from '@/pages/account/account.tsx'
 
 const App = () => {
   return (
@@ -12,6 +18,18 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <Account />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
         <Footer />
       </div>

@@ -184,6 +184,106 @@
   transform: scale(0.98);
 }
 
+.navbar-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.1rem;
+  border: 1.5px solid #222222;
+  border-radius: 8px;
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary-text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.navbar-login-btn:hover {
+  background-color: var(--primary-text);
+  color: #ffffff;
+}
+
+.navbar-user-menu {
+  position: relative;
+}
+
+.navbar-user-btn.active {
+  color: var(--brand-color);
+  background-color: var(--alternate, #f5f5f5);
+}
+
+.navbar-user-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 224px;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1050;
+}
+
+.user-dropdown-header {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-dropdown-name {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary-text);
+}
+
+.user-dropdown-email {
+  font-family: var(--font-body);
+  font-size: 0.775rem;
+  color: #666666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-dropdown-link,
+.user-dropdown-logout {
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.user-dropdown-link:hover {
+  background-color: var(--alternate, #f5f5f5);
+}
+
+.user-dropdown-logout {
+  color: var(--brand-color);
+}
+
+.user-dropdown-logout:hover {
+  background-color: rgba(215, 25, 32, 0.08);
+}
+
 .navbar-hamburger {
   display: none;
   flex-direction: column;
@@ -385,6 +485,43 @@
 .drawer-footer {
   padding: 1.25rem 1.5rem;
   border-top: 1px solid rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawer-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-account-link,
+.drawer-login-btn {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid #222222;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--primary-text);
+}
+
+.drawer-logout-btn {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(215, 25, 32, 0.25);
+  border-radius: 8px;
+  background-color: rgba(215, 25, 32, 0.08);
+  color: var(--brand-color);
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .mobile-cta {
@@ -422,7 +559,8 @@
     display: none;
   }
 
-  .desktop-cta {
+  .desktop-cta,
+  .desktop-login {
     display: none;
   }
 

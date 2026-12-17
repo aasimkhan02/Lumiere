@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { signOut, useSession } from '@/lib/auth-client.ts'
 import './navbar.css'
 import logo from '@/assets/Logo.png'
 
@@ -40,9 +42,13 @@ const NAV_ITEMS: NavItem[] = [
 ]
 
 const Navbar = () => {
+  const navigate = useNavigate()
+  const { data: session } = useSession()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [expandedMobileDropdowns, setExpandedMobileDropdowns] = useState<Record<string, boolean>>({})
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const userMenuRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (isMobileMenuOpen) {
@@ -60,11 +66,28 @@ const Navbar = () => {
       if (e.key === 'Escape') {
         setIsMobileMenuOpen(false)
         setActiveDropdown(null)
+        setIsUserMenuOpen(false)
+      }
+    }
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
   }, [])
+
+  const handleLogout = async () => {
+    await signOut()
+    setIsUserMenuOpen(false)
+    setIsMobileMenuOpen(false)
+    navigate('/')
+  }
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen((prev) => !prev)
@@ -171,6 +194,60 @@ const Navbar = () => {
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
             </svg>
           </a>
+
+          {session?.user ? (
+            <div className="navbar-user-menu" ref={userMenuRef}>
+              <button
+                type="button"
+                className={`navbar-icon-btn navbar-user-btn ${isUserMenuOpen ? 'active' : ''}`}
+                onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                aria-label="Account Menu"
+                aria-expanded={isUserMenuOpen}
+                aria-haspopup="true"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </button>
+
+              {isUserMenuOpen && (
+                <div className="navbar-user-dropdown">
+                  <div className="user-dropdown-header">
+                    <span className="user-dropdown-name">{session.user.name}</span>
+                    <span className="user-dropdown-email">{session.user.email}</span>
+                  </div>
+                  <Link
+                    to="/account"
+                    className="user-dropdown-link"
+                    onClick={() => setIsUserMenuOpen(false)}
+                  >
+                    My Account
+                  </Link>
+                  <button
+                    type="button"
+                    className="user-dropdown-logout"
+                    onClick={handleLogout}
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link to="/login" className="navbar-login-btn desktop-login">
+              Login
+            </Link>
+          )}
 
           <button type="button" className="navbar-action-btn desktop-cta">
             Book a Service
@@ -286,6 +363,32 @@ const Navbar = () => {
         </div>
 
         <div className="drawer-footer">
+          {session?.user ? (
+            <div className="drawer-auth-actions">
+              <Link
+                to="/account"
+                className="drawer-account-link"
+                onClick={closeMobileMenu}
+              >
+                My Account ({session.user.name})
+              </Link>
+              <button
+                type="button"
+                className="drawer-logout-btn"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="drawer-login-btn"
+              onClick={closeMobileMenu}
+            >
+              Login
+            </Link>
+          )}
           <button
             type="button"
             className="navbar-action-btn mobile-cta"
