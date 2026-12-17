@@ -162,7 +162,10 @@
   background-color: var(--alternate, #f5f5f5);
 }
 
-.navbar-action-btn {
+.navbar-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background-color: var(--brand-color);
   color: #ffffff;
   border: none;
@@ -171,38 +174,17 @@
   font-family: var(--font-heading);
   font-size: 0.9rem;
   font-weight: 600;
-  cursor: pointer;
+  text-decoration: none;
   white-space: nowrap;
   transition: opacity 0.2s ease, transform 0.1s ease;
 }
 
-.navbar-action-btn:hover {
+.navbar-login-btn:hover {
   opacity: 0.92;
 }
 
-.navbar-action-btn:active {
+.navbar-login-btn:active {
   transform: scale(0.98);
-}
-
-.navbar-login-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.6rem 1.1rem;
-  border: 1.5px solid #222222;
-  border-radius: 8px;
-  font-family: var(--font-heading);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--primary-text);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.navbar-login-btn:hover {
-  background-color: var(--primary-text);
-  color: #ffffff;
 }
 
 .navbar-user-menu {
@@ -496,8 +478,7 @@
   gap: 8px;
 }
 
-.drawer-account-link,
-.drawer-login-btn {
+.drawer-account-link {
   display: block;
   width: 100%;
   padding: 0.75rem 1rem;
@@ -509,6 +490,21 @@
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--primary-text);
+}
+
+.drawer-login-btn {
+  display: block;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background-color: var(--brand-color);
+  border: none;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
 }
 
 .drawer-logout-btn {
@@ -524,13 +520,6 @@
   cursor: pointer;
 }
 
-.mobile-cta {
-  width: 100%;
-  padding: 0.85rem;
-  font-size: 1rem;
-  text-align: center;
-}
-
 @media (max-width: 1080px) and (min-width: 861px) {
   .navbar {
     padding: 0.85rem 1.5rem;
@@ -544,7 +533,7 @@
     font-size: 0.9rem;
   }
 
-  .navbar-action-btn {
+  .navbar-login-btn {
     padding: 0.55rem 1rem;
     font-size: 0.85rem;
   }
@@ -559,7 +548,6 @@
     display: none;
   }
 
-  .desktop-cta,
   .desktop-login {
     display: none;
   }

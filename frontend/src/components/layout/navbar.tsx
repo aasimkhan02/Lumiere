@@ -249,10 +249,6 @@ const Navbar = () => {
             </Link>
           )}
 
-          <button type="button" className="navbar-action-btn desktop-cta">
-            Book a Service
-          </button>
-
           <button
             type="button"
             className={`navbar-hamburger ${isMobileMenuOpen ? 'open' : ''}`}
@@ -389,13 +385,6 @@ const Navbar = () => {
               Login
             </Link>
           )}
-          <button
-            type="button"
-            className="navbar-action-btn mobile-cta"
-            onClick={closeMobileMenu}
-          >
-            Book a Service
-          </button>
         </div>
       </aside>
     </header>
