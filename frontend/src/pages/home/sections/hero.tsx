@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { Link } from "react-router-dom"
 import "./hero.css"
 import heroImg from '@/assets/products.webp'
 import heroBg from '@/assets/hero background.png'
@@ -62,9 +63,9 @@ const Hero = () => {
             Power solutions for every need, from automotive and home to industrial and lift applications, with reliable inverter, generator and solar systems.          </p>
 
           <div className="hero-actions">
-            <a href="#products" className="hero-btn-primary">
+            <Link to="/products" className="hero-btn-primary">
               Shop Products &rarr;
-            </a>
+            </Link>
             <a href="#find-battery" className="hero-btn-secondary">
               Find Your Battery
             </a>

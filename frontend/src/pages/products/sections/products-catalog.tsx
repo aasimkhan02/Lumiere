@@ -1,144 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import {
+  PRODUCT_AVAILABILITY,
+  PRODUCT_BRANDS,
+  PRODUCT_CATEGORIES,
+  fetchProducts,
+  formatInr,
+  resolveProductImage,
+  type AvailabilityStatus,
+  type ProductRecord,
+} from '@/lib/products-api.ts'
 import './products-catalog.css'
-import locomotiveImg from '@/assets/Products/locomotive.png'
-import inverterBatteryImg from '@/assets/Products/Inverter battery.png'
-import inverterImg from '@/assets/Products/inverter.png'
-import solarImg from '@/assets/Products/solar.png'
-import industrialImg from '@/assets/Products/industrial.png'
-import liftImg from '@/assets/Products/Lift.png'
-import gensetImg from '@/assets/Products/genset.png'
-import upsImg from '@/assets/Products/UPS.png'
 
-type AvailabilityStatus = 'In Stock' | 'Out of Stock' | 'Pre Order'
 type SortOption = 'popular' | 'price-asc' | 'price-desc'
 type PricePreset = 'all' | 'under-2000' | '2000-5000' | '5000-plus'
-
-interface CatalogProduct {
-  id: string
-  name: string
-  category: string
-  brand: string
-  availability: AvailabilityStatus
-  price: number
-  image: string
-  badge?: {
-    label: string
-    tone: 'red' | 'dark'
-  }
-  popularity: number
-}
-
-const CATEGORY_OPTIONS = [
-  { id: 'car', label: 'Car' },
-  { id: 'bike', label: 'Bike' },
-  { id: 'autorickshaw', label: 'E-Rickshaw' },
-  { id: 'inverter', label: 'Inverter' },
-  { id: 'solar', label: 'Solar' },
-  { id: 'lift', label: 'Lift' },
-  { id: 'inverter-ups', label: 'UPS' },
-  { id: 'generator', label: 'Generator' },
-]
-
-const BRAND_OPTIONS = ['Exide', 'SF Batteries', 'Amaron', 'Luminous', 'Others']
-
-const AVAILABILITY_OPTIONS: AvailabilityStatus[] = ['In Stock', 'Out of Stock', 'Pre Order']
-
-const CATALOG_PRODUCTS: CatalogProduct[] = [
-  {
-    id: 'exide-mileage-car-battery',
-    name: 'Exide Mileage Car Battery',
-    category: 'car',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 4950,
-    image: locomotiveImg,
-    badge: { label: 'Best Seller', tone: 'red' },
-    popularity: 9,
-  },
-  {
-    id: 'exide-xplore-bike-battery',
-    name: 'Exide Xplore Bike Battery',
-    category: 'bike',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 1850,
-    image: upsImg,
-    badge: { label: 'New', tone: 'dark' },
-    popularity: 8,
-  },
-  {
-    id: 'exide-inverter-star-system',
-    name: 'Exide Inverterz Star UPS',
-    category: 'inverter-ups',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 6500,
-    image: inverterImg,
-    badge: { label: 'Popular', tone: 'red' },
-    popularity: 7,
-  },
-  {
-    id: 'sf-batteries-car-pro',
-    name: 'SF Sonic Automotive Battery',
-    category: 'car',
-    brand: 'SF Batteries',
-    availability: 'In Stock',
-    price: 4450,
-    image: locomotiveImg,
-    popularity: 6,
-  },
-  {
-    id: 'exide-erickshaw-heavy',
-    name: 'Exide E-Rickshaw Heavy Duty',
-    category: 'autorickshaw',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 8200,
-    image: industrialImg,
-    popularity: 5,
-  },
-  {
-    id: 'exide-solar-tubular-battery',
-    name: 'Exide Solar Battery 150Ah',
-    category: 'solar',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 14200,
-    image: solarImg,
-    popularity: 4,
-  },
-  {
-    id: 'exide-inva-tubular-150ah',
-    name: 'Exide Inva Tubular 150Ah',
-    category: 'inverter',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 13900,
-    image: inverterBatteryImg,
-    popularity: 3,
-  },
-  {
-    id: 'exide-lift-backup-system',
-    name: 'Exide Lift Backup Battery',
-    category: 'lift',
-    brand: 'Exide',
-    availability: 'Pre Order',
-    price: 11500,
-    image: liftImg,
-    popularity: 2,
-  },
-  {
-    id: 'exide-genset-power-battery',
-    name: 'Exide Genset Power Battery',
-    category: 'generator',
-    brand: 'Exide',
-    availability: 'In Stock',
-    price: 9400,
-    image: gensetImg,
-    popularity: 1,
-  },
-]
 
 const normalizeCategoryParam = (param: string | null): string | null => {
   if (!param) return null
@@ -148,43 +23,89 @@ const normalizeCategoryParam = (param: string | null): string | null => {
 
 const ProductsCatalog = () => {
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialCategory = normalizeCategoryParam(searchParams.get('category'))
+  const selectedCategory = normalizeCategoryParam(searchParams.get('category'))
+  const highlightedId = searchParams.get('selected')
 
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory)
+  const [products, setProducts] = useState<ProductRecord[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null)
   const [selectedAvailability, setSelectedAvailability] = useState<AvailabilityStatus | null>(null)
-  const [maxPrice, setMaxPrice] = useState<number>(25000)
+  const [maxPriceOverride, setMaxPriceOverride] = useState<number | null>(null)
   const [pricePreset, setPricePreset] = useState<PricePreset>('all')
   const [sortBy, setSortBy] = useState<SortOption>('popular')
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({})
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
 
+  useEffect(() => {
+    let active = true
+
+    fetchProducts()
+      .then((list) => {
+        if (active) {
+          setProducts(list)
+          setLoadError('')
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setLoadError('Unable to load products right now. Please try again later.')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const sliderCeiling = useMemo(() => {
+    const highest = products.reduce((max, item) => Math.max(max, item.price), 25000)
+    return Math.ceil(highest / 500) * 500
+  }, [products])
+
+  const maxPrice = maxPriceOverride === null ? sliderCeiling : Math.min(maxPriceOverride, sliderCeiling)
+
+  const brandOptions = useMemo(() => {
+    const merged = new Set<string>(PRODUCT_BRANDS)
+    for (const item of products) {
+      if (item.brand.trim()) merged.add(item.brand.trim())
+    }
+    return [...merged]
+  }, [products])
+
   const handleCategoryClick = (categoryId: string) => {
     const next = selectedCategory === categoryId ? null : categoryId
-    setSelectedCategory(next)
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('selected')
     if (next) {
-      setSearchParams({ category: next })
+      nextParams.set('category', next)
     } else {
-      setSearchParams({})
+      nextParams.delete('category')
     }
+    setSearchParams(nextParams)
   }
 
   const handlePresetClick = (preset: PricePreset) => {
     const next = pricePreset === preset ? 'all' : preset
     setPricePreset(next)
     if (next === 'under-2000') {
-      setMaxPrice(2000)
+      setMaxPriceOverride(2000)
     } else {
-      setMaxPrice(25000)
+      setMaxPriceOverride(null)
     }
   }
 
   const handleResetFilters = () => {
-    setSelectedCategory(null)
     setSelectedBrand(null)
     setSelectedAvailability(null)
     setPricePreset('all')
-    setMaxPrice(25000)
+    setMaxPriceOverride(null)
     setSearchParams({})
   }
 
@@ -196,11 +117,15 @@ const ProductsCatalog = () => {
   }
 
   const hasActiveFilters = Boolean(
-    selectedCategory || selectedBrand || selectedAvailability || pricePreset !== 'all' || maxPrice < 25000
+    selectedCategory ||
+      selectedBrand ||
+      selectedAvailability ||
+      pricePreset !== 'all' ||
+      maxPrice < sliderCeiling
   )
 
   const filteredProducts = useMemo(() => {
-    const list = CATALOG_PRODUCTS.filter((item) => {
+    const list = products.filter((item) => {
       if (selectedCategory && item.category !== selectedCategory) return false
       if (selectedBrand && item.brand !== selectedBrand) return false
       if (selectedAvailability && item.availability !== selectedAvailability) return false
@@ -218,9 +143,10 @@ const ProductsCatalog = () => {
       if (sortBy === 'price-desc') return b.price - a.price
       return b.popularity - a.popularity
     })
-  }, [selectedCategory, selectedBrand, selectedAvailability, maxPrice, pricePreset, sortBy])
+  }, [products, selectedCategory, selectedBrand, selectedAvailability, maxPrice, pricePreset, sortBy])
 
-  const sliderProgress = ((maxPrice - 1500) / (25000 - 1500)) * 100
+  const sliderSpan = Math.max(sliderCeiling - 1500, 1)
+  const sliderProgress = ((maxPrice - 1500) / sliderSpan) * 100
 
   return (
     <section className="catalog-section" aria-label="Exide Batteries Catalog">
@@ -302,7 +228,7 @@ const ProductsCatalog = () => {
             <div className="filter-group">
               <h3 className="filter-group-title">By Category</h3>
               <div className="filter-pills">
-                {CATEGORY_OPTIONS.map((cat) => (
+                {PRODUCT_CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
@@ -318,16 +244,16 @@ const ProductsCatalog = () => {
             <div className="filter-group">
               <h3 className="filter-group-title">Price Range</h3>
               <span className="filter-price-readout">
-                ₹500 &ndash; ₹{maxPrice.toLocaleString('en-IN')}
+                ₹500 &ndash; {formatInr(maxPrice)}
               </span>
               <input
                 type="range"
                 min={1500}
-                max={25000}
+                max={sliderCeiling}
                 step={500}
                 value={maxPrice}
                 onChange={(e) => {
-                  setMaxPrice(Number(e.target.value))
+                  setMaxPriceOverride(Number(e.target.value))
                   setPricePreset('all')
                 }}
                 className="filter-range-slider"
@@ -364,7 +290,7 @@ const ProductsCatalog = () => {
             <div className="filter-group">
               <h3 className="filter-group-title">Brand</h3>
               <div className="filter-pills">
-                {BRAND_OPTIONS.map((brand) => (
+                {brandOptions.map((brand) => (
                   <button
                     key={brand}
                     type="button"
@@ -380,7 +306,7 @@ const ProductsCatalog = () => {
             <div className="filter-group">
               <h3 className="filter-group-title">Availability</h3>
               <div className="filter-pills">
-                {AVAILABILITY_OPTIONS.map((status) => (
+                {PRODUCT_AVAILABILITY.map((status) => (
                   <button
                     key={status}
                     type="button"
@@ -395,12 +321,30 @@ const ProductsCatalog = () => {
           </aside>
 
           <div className="catalog-results">
-            {filteredProducts.length > 0 ? (
+            {isLoading ? (
+              <div className="catalog-empty">
+                <h3 className="catalog-empty-title">Loading products...</h3>
+              </div>
+            ) : loadError ? (
+              <div className="catalog-empty">
+                <h3 className="catalog-empty-title">Could not load catalog</h3>
+                <p className="catalog-empty-text">{loadError}</p>
+              </div>
+            ) : filteredProducts.length > 0 ? (
               <div className="catalog-grid">
                 {filteredProducts.map((product) => {
                   const isAdded = Boolean(addedIds[product.id])
+                  const isHighlighted = highlightedId === product.id
                   return (
-                    <article key={product.id} className="catalog-card">
+                    <article
+                      key={product.id}
+                      className="catalog-card"
+                      style={
+                        isHighlighted
+                          ? { outline: '2px solid var(--brand-color)', outlineOffset: '2px' }
+                          : undefined
+                      }
+                    >
                       {product.badge && (
                         <span className={`catalog-card-badge ${product.badge.tone}`}>
                           {product.badge.label}
@@ -409,7 +353,7 @@ const ProductsCatalog = () => {
 
                       <div className="catalog-card-media">
                         <img
-                          src={product.image}
+                          src={resolveProductImage(product.image)}
                           alt={product.name}
                           className="catalog-card-img"
                           loading="lazy"
@@ -419,7 +363,7 @@ const ProductsCatalog = () => {
                       <div className="catalog-card-info">
                         <h3 className="catalog-card-title">{product.name}</h3>
                         <span className="catalog-card-price">
-                          ₹{product.price.toLocaleString('en-IN')}
+                          {formatInr(product.price)}
                         </span>
                       </div>
 
@@ -459,7 +403,7 @@ const ProductsCatalog = () => {
               <div className="catalog-empty">
                 <h3 className="catalog-empty-title">No batteries match your selection</h3>
                 <p className="catalog-empty-text">
-                  Try clearing one or more filters to view all available Exide and SF Batteries.
+                  Try clearing one or more filters to view all available products.
                 </p>
                 <button type="button" className="catalog-empty-btn" onClick={handleResetFilters}>
                   Reset All Filters

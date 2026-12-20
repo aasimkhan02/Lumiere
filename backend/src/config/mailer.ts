@@ -23,12 +23,15 @@ const transporter = isSmtpConfigured
   : null
 
 export const sendEmail = async (payload: EmailPayload): Promise<void> => {
-  if (env.nodeEnv !== 'production' || !transporter) {
+  if (env.nodeEnv !== 'production') {
     console.log(`[Email] To: ${payload.to} | Subject: ${payload.subject}`)
     console.log(`[Email Body] ${payload.text}`)
   }
 
   if (!transporter) {
+    if (env.nodeEnv === 'production') {
+      console.warn(`[Email] SMTP not configured; skipped sending "${payload.subject}"`)
+    }
     return
   }
 

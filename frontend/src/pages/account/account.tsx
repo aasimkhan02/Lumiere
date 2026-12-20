@@ -1,6 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { API_BASE_URL, sendVerificationEmail, signOut, useSession } from '@/lib/auth-client.ts'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  API_BASE_URL,
+  isAdminUser,
+  sendVerificationEmail,
+  signOut,
+  useSession,
+} from '@/lib/auth-client.ts'
 import '@/components/ui/auth-page.css'
 import './account.css'
 
@@ -191,6 +197,18 @@ const Account = () => {
                     new Date(session.session.expiresAt).toLocaleString()}
                 </span>
               </div>
+
+              {isAdminUser(session.user) && (
+                <div className="account-detail-row">
+                  <span className="account-detail-label">Administrator Access</span>
+                  <div className="account-status-row">
+                    <span className="account-badge verified">Admin</span>
+                    <Link to="/admin" className="account-verify-btn" style={{ textDecoration: 'none' }}>
+                      Open Admin Dashboard &rarr;
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

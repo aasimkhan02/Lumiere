@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { signOut, useSession } from '@/lib/auth-client.ts'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { isAdminUser, signOut, useSession } from '@/lib/auth-client.ts'
 import './navbar.css'
 import logo from '@/assets/Logo.png'
 
@@ -20,46 +20,57 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Products',
     href: '/products',
     subItems: [
-      { label: 'Automotive Batteries', href: '#automotive' },
-      { label: 'Inverter & UPS Batteries', href: '#inverter-ups' },
-      { label: 'Solar Solutions', href: '#solar' },
-      { label: 'Commercial Vehicle Batteries', href: '#commercial' },
+      { label: 'Automotive Batteries', href: '/products?category=car' },
+      { label: 'Inverter & UPS Batteries', href: '/products?category=inverter-ups' },
+      { label: 'Solar Solutions', href: '/products?category=solar' },
+      { label: 'Commercial Vehicle Batteries', href: '/products' },
     ],
   },
   {
     label: 'Services',
-    href: '#services',
+    href: '/#services',
     subItems: [
-      { label: 'Battery Health Check', href: '#health-check' },
-      { label: 'Doorstep Installation', href: '#installation' },
-      { label: 'Emergency Jumpstart', href: '#jumpstart' },
-      { label: 'Battery Recycling', href: '#recycling' },
+      { label: 'Battery Health Check', href: '/#services' },
+      { label: 'Doorstep Installation', href: '/#services' },
+      { label: 'Emergency Jumpstart', href: '/#services' },
+      { label: 'Battery Recycling', href: '/#services' },
     ],
   },
-  { label: 'Know Your Battery', href: '#know-your-battery' },
-  { label: 'About', href: '#about' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Know Your Battery', href: '/#know-your-battery' },
+  { label: 'About', href: '/#about' },
+  { label: 'Contact', href: '/#contact' },
 ]
 
 const Navbar = () => {
   const navigate = useNavigate()
-  const { data: session } = useSession()
+  const location = useLocation()
+  const { data: session, isPending } = useSession()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [expandedMobileDropdowns, setExpandedMobileDropdowns] = useState<Record<string, boolean>>({})
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const userMenuRef = useRef<HTMLDivElement | null>(null)
+  const centerNavRef = useRef<HTMLUListElement | null>(null)
 
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : ''
     return () => {
       document.body.style.overflow = ''
     }
   }, [isMobileMenuOpen])
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 861px)')
+    const handleViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setIsMobileMenuOpen(false)
+      }
+    }
+    mediaQuery.addEventListener('change', handleViewportChange)
+    return () => {
+      mediaQuery.removeEventListener('change', handleViewportChange)
+    }
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -70,8 +81,12 @@ const Navbar = () => {
       }
     }
     const handleClickOutside = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setIsUserMenuOpen(false)
+      }
+      if (centerNavRef.current && !centerNavRef.current.contains(target)) {
+        setActiveDropdown(null)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -82,11 +97,21 @@ const Navbar = () => {
     }
   }, [])
 
+  const isRouteActive = (href: string): boolean => {
+    if (href.startsWith('/#')) {
+      return location.pathname === '/' && location.hash === href.slice(1)
+    }
+    return location.pathname === href
+  }
+
   const handleLogout = async () => {
-    await signOut()
-    setIsUserMenuOpen(false)
-    setIsMobileMenuOpen(false)
-    navigate('/')
+    try {
+      await signOut()
+    } finally {
+      setIsUserMenuOpen(false)
+      setIsMobileMenuOpen(false)
+      navigate('/', { replace: true })
+    }
   }
 
   const toggleMobileMenu = () => {
@@ -95,6 +120,11 @@ const Navbar = () => {
 
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false)
+  }
+
+  const closeDesktopMenus = () => {
+    setActiveDropdown(null)
+    setIsUserMenuOpen(false)
   }
 
   const toggleMobileDropdown = (label: string) => {
@@ -108,59 +138,82 @@ const Navbar = () => {
     <header className="navbar-wrapper">
       <nav className="navbar" aria-label="Main Navigation">
         <div className="navbar-left">
-          <a href="/" className="navbar-brand" onClick={closeMobileMenu}>
+          <Link
+            to="/"
+            className="navbar-brand"
+            onClick={() => {
+              closeMobileMenu()
+              closeDesktopMenus()
+            }}
+          >
             <img src={logo} alt="Lumiere Logo" className="navbar-logo-img" />
             <span className="navbar-brand-name">Lumiere</span>
-          </a>
+          </Link>
         </div>
-        <ul className="navbar-center">
-          {NAV_ITEMS.map((item) => (
-            <li
-              key={item.label}
-              className={`navbar-item ${item.subItems ? 'has-dropdown' : ''}`}
-              onMouseEnter={() => item.subItems && setActiveDropdown(item.label)}
-              onMouseLeave={() => item.subItems && setActiveDropdown(null)}
-            >
-              <a
-                href={item.href}
-                className="navbar-link"
-                aria-expanded={item.subItems ? activeDropdown === item.label : undefined}
-                aria-haspopup={item.subItems ? 'true' : undefined}
+
+        <ul className="navbar-center" ref={centerNavRef}>
+          {NAV_ITEMS.map((item) => {
+            const active = isRouteActive(item.href)
+            return (
+              <li
+                key={item.label}
+                className={`navbar-item ${item.subItems ? 'has-dropdown' : ''}`}
+                onMouseEnter={() => item.subItems && setActiveDropdown(item.label)}
+                onMouseLeave={() => item.subItems && setActiveDropdown(null)}
+                onFocus={() => item.subItems && setActiveDropdown(item.label)}
+                onBlur={(e) => {
+                  if (item.subItems && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setActiveDropdown(null)
+                  }
+                }}
               >
-                {item.label}
-                {item.subItems && (
-                  <svg
-                    className={`dropdown-chevron ${activeDropdown === item.label ? 'open' : ''}`}
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
+                <Link
+                  to={item.href}
+                  className={`navbar-link ${active ? 'active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                  aria-expanded={item.subItems ? activeDropdown === item.label : undefined}
+                  aria-haspopup={item.subItems ? 'true' : undefined}
+                  onClick={closeDesktopMenus}
+                >
+                  {item.label}
+                  {item.subItems && (
+                    <svg
+                      className={`dropdown-chevron ${activeDropdown === item.label ? 'open' : ''}`}
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  )}
+                </Link>
+                {item.subItems && activeDropdown === item.label && (
+                  <ul className="navbar-dropdown">
+                    {item.subItems.map((sub) => (
+                      <li key={sub.label}>
+                        <Link
+                          to={sub.href}
+                          className="dropdown-link"
+                          onClick={closeDesktopMenus}
+                        >
+                          {sub.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </a>
-              {item.subItems && activeDropdown === item.label && (
-                <ul className="navbar-dropdown">
-                  {item.subItems.map((sub) => (
-                    <li key={sub.label}>
-                      <a href={sub.href} className="dropdown-link">
-                        {sub.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
 
         <div className="navbar-right">
-    
           <button type="button" className="navbar-icon-btn" aria-label="Search">
             <svg
               width="20"
@@ -171,12 +224,12 @@ const Navbar = () => {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </button>
-
 
           <a href="#cart" className="navbar-icon-btn" aria-label="Shopping Cart">
             <svg
@@ -188,6 +241,7 @@ const Navbar = () => {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <circle cx="9" cy="21" r="1" />
               <circle cx="20" cy="21" r="1" />
@@ -195,7 +249,9 @@ const Navbar = () => {
             </svg>
           </a>
 
-          {session?.user ? (
+          {isPending ? (
+            <span className="navbar-auth-placeholder desktop-login" aria-hidden="true" />
+          ) : session?.user ? (
             <div className="navbar-user-menu" ref={userMenuRef}>
               <button
                 type="button"
@@ -214,6 +270,7 @@ const Navbar = () => {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  aria-hidden="true"
                 >
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
@@ -233,6 +290,15 @@ const Navbar = () => {
                   >
                     My Account
                   </Link>
+                  {isAdminUser(session.user) && (
+                    <Link
+                      to="/admin"
+                      className="user-dropdown-link"
+                      onClick={() => setIsUserMenuOpen(false)}
+                    >
+                      Admin Dashboard
+                    </Link>
+                  )}
                   <button
                     type="button"
                     className="user-dropdown-logout"
@@ -263,7 +329,6 @@ const Navbar = () => {
         </div>
       </nav>
 
-
       <div
         className={`navbar-overlay ${isMobileMenuOpen ? 'visible' : ''}`}
         onClick={closeMobileMenu}
@@ -273,12 +338,13 @@ const Navbar = () => {
       <aside
         className={`navbar-mobile-drawer ${isMobileMenuOpen ? 'open' : ''}`}
         aria-label="Mobile Navigation"
+        aria-hidden={!isMobileMenuOpen}
       >
         <div className="drawer-header">
-          <div className="drawer-brand">
+          <Link to="/" className="drawer-brand" onClick={closeMobileMenu}>
             <img src={logo} alt="Lumiere Logo" className="navbar-logo-img" />
             <span className="navbar-brand-name">Lumiere</span>
-          </div>
+          </Link>
           <button
             type="button"
             className="drawer-close-btn"
@@ -294,6 +360,7 @@ const Navbar = () => {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
@@ -309,7 +376,7 @@ const Navbar = () => {
                   <div>
                     <button
                       type="button"
-                      className="drawer-link-btn"
+                      className={`drawer-link-btn ${isRouteActive(item.href) ? 'active' : ''}`}
                       onClick={() => toggleMobileDropdown(item.label)}
                       aria-expanded={!!expandedMobileDropdowns[item.label]}
                     >
@@ -324,6 +391,7 @@ const Navbar = () => {
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
+                        aria-hidden="true"
                       >
                         <polyline points="6 9 12 15 18 9" />
                       </svg>
@@ -332,26 +400,27 @@ const Navbar = () => {
                       <ul className="drawer-sublinks">
                         {item.subItems.map((sub) => (
                           <li key={sub.label}>
-                            <a
-                              href={sub.href}
+                            <Link
+                              to={sub.href}
                               className="drawer-sublink"
                               onClick={closeMobileMenu}
                             >
                               {sub.label}
-                            </a>
+                            </Link>
                           </li>
                         ))}
                       </ul>
                     )}
                   </div>
                 ) : (
-                  <a
-                    href={item.href}
-                    className="drawer-link"
+                  <Link
+                    to={item.href}
+                    className={`drawer-link ${isRouteActive(item.href) ? 'active' : ''}`}
+                    aria-current={isRouteActive(item.href) ? 'page' : undefined}
                     onClick={closeMobileMenu}
                   >
                     {item.label}
-                  </a>
+                  </Link>
                 )}
               </li>
             ))}
@@ -359,7 +428,7 @@ const Navbar = () => {
         </div>
 
         <div className="drawer-footer">
-          {session?.user ? (
+          {isPending ? null : session?.user ? (
             <div className="drawer-auth-actions">
               <Link
                 to="/account"
@@ -368,6 +437,15 @@ const Navbar = () => {
               >
                 My Account ({session.user.name})
               </Link>
+              {isAdminUser(session.user) && (
+                <Link
+                  to="/admin"
+                  className="drawer-account-link"
+                  onClick={closeMobileMenu}
+                >
+                  Admin Dashboard
+                </Link>
+              )}
               <button
                 type="button"
                 className="drawer-logout-btn"

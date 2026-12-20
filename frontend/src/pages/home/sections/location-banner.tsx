@@ -1,5 +1,13 @@
 import './location-banner.css'
 
+const STORE_ADDRESS =
+  'Shop No. 1, Abid Palace, Next to Pintya Dada House, Thakurpada, Zainy Colony, Mumbra, Thane, Maharashtra 400612'
+const STORE_PHONE_DISPLAY = '09820498048'
+const STORE_PHONE_HREF = 'tel:09820498048'
+const MAP_QUERY = encodeURIComponent(`AS Enterprises, ${STORE_ADDRESS}`)
+const MAP_LINK = `https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`
+const MAP_EMBED_URL = `https://maps.google.com/maps?q=${MAP_QUERY}&t=&z=16&ie=UTF8&iwloc=&output=embed`
+
 const LocationBanner = () => {
   return (
     <section className="location-section" id="location" aria-label="Store Location & Contact">
@@ -9,15 +17,7 @@ const LocationBanner = () => {
 
           <div className="location-grid">
             <div className="location-contact-col">
-              <div className="location-badge">
-                <span className="location-badge-dot" />
-                <span className="location-badge-text">OFFICIAL EXIDE DEALER &bull; MUMBRA</span>
-              </div>
-
               <h2 className="location-heading">Visit Our Mumbra Store</h2>
-              <p className="location-subheading">
-                Drop in for computerized battery health diagnostics, drive-in installation, or instant warranty replacement.
-              </p>
 
               <div className="location-info-list">
                 <div className="location-info-card">
@@ -29,10 +29,7 @@ const LocationBanner = () => {
                   </div>
                   <div className="location-info-body">
                     <span className="location-info-label">Address</span>
-                    <p className="location-info-text">
-                      Shop No. 4 &amp; 5, Royal Complex, Old Mumbai-Pune Road, Kausa, Mumbra, Thane, Maharashtra &ndash; 400612
-                    </p>
-                    <span className="location-info-sub">Landmark: Near Kausa Bypass Junction</span>
+                    <p className="location-info-text">{STORE_ADDRESS}</p>
                   </div>
                 </div>
 
@@ -44,8 +41,8 @@ const LocationBanner = () => {
                   </div>
                   <div className="location-info-body">
                     <span className="location-info-label">Phone Number</span>
-                    <a href="tel:+919876543210" className="location-info-link">
-                      +91 98765 43210
+                    <a href={STORE_PHONE_HREF} className="location-info-link">
+                      {STORE_PHONE_DISPLAY}
                     </a>
                     <span className="location-info-sub">Available Mon &ndash; Sun: 8:30 AM &ndash; 9:30 PM (24/7 Breakdown Fleet)</span>
                   </div>
@@ -70,7 +67,7 @@ const LocationBanner = () => {
 
               <div className="location-actions">
                 <a
-                  href="https://maps.google.com/?q=Mumbra+Thane"
+                  href={MAP_LINK}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="location-cta-btn location-cta-primary"
@@ -80,7 +77,7 @@ const LocationBanner = () => {
                   </svg>
                   <span>Get Directions</span>
                 </a>
-                <a href="tel:+919876543210" className="location-cta-btn location-cta-secondary">
+                <a href={STORE_PHONE_HREF} className="location-cta-btn location-cta-secondary">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
@@ -99,10 +96,10 @@ const LocationBanner = () => {
                         <circle cx="12" cy="10" r="3" />
                       </svg>
                     </span>
-                    <span>Lumiere Power Solutions &bull; Mumbra, Thane</span>
+                    <span>{STORE_ADDRESS}</span>
                   </div>
                   <a
-                    href="https://maps.google.com/?q=Mumbra+Thane"
+                    href={MAP_LINK}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="location-map-open-link"
@@ -114,7 +111,7 @@ const LocationBanner = () => {
                 <div className="location-iframe-container">
                   <iframe
                     title="Lumiere Mumbra Store Location Map"
-                    src="https://maps.google.com/maps?q=Mumbra,+Thane,+Maharashtra&t=&z=14&ie=UTF8&iwloc=&output=embed"
+                    src={MAP_EMBED_URL}
                     width="100%"
                     height="100%"
                     style={{ border: 0 }}

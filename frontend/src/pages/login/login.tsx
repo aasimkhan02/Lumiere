@@ -8,7 +8,9 @@ const Login = () => {
   const [searchParams] = useSearchParams()
   const { data: session, isPending } = useSession()
 
-  const redirectTo = searchParams.get('redirect') || '/account'
+  const rawRedirect = searchParams.get('redirect') || '/account'
+  const redirectTo =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/account'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

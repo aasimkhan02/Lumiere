@@ -79,7 +79,7 @@
   line-height: 1.2;
   color: #FFFFFF;
   letter-spacing: -0.02em;
-  margin-bottom: 12px;
+  margin-bottom: 24px;
 }
 
 .location-subheading {
@@ -232,18 +232,23 @@
 
 .location-map-tag {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   font-family: var(--font-body);
   font-size: 0.775rem;
   font-weight: 700;
   color: #E2E6F0;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
 }
 
 .location-map-pin-icon {
   color: var(--brand-color);
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .location-map-open-link {
@@ -253,6 +258,8 @@
   color: var(--brand-color);
   text-decoration: none;
   transition: opacity 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .location-map-open-link:hover {

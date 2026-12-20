@@ -1,48 +1,57 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductCard, { type ProductItem } from '@/components/ui/product-card.tsx'
+import {
+  fetchFeaturedProducts,
+  formatInr,
+  getCategoryLabel,
+  resolveProductImage,
+  type ProductRecord,
+} from '@/lib/products-api.ts'
 import './featured-products.css'
-import mileageBatteryImg from '@/assets/Products/locomotive.png'
-import tubularBatteryImg from '@/assets/Products/Inverter battery.png'
-import inverterImg from '@/assets/Products/inverter.png'
 
-const FEATURED_PRODUCTS: ProductItem[] = [
-  {
-    id: 'exide-mileage-red-35ah',
-    name: 'Exide Mileage Red 35Ah',
-    fitment: 'Best for Swift, i20 & Baleno',
-    image: mileageBatteryImg,
-    warranty: '55 Months Total Warranty',
-    serviceNote: 'Free 30-Min Doorstep Fitting',
-    price: '₹4,850',
-    priceNote: 'With old battery swap',
-    href: '/products?selected=exide-mileage-red-35ah',
-  },
-  {
-    id: 'exide-inva-tubular-150ah',
-    name: 'Exide Inva Tubular 150Ah',
-    fitment: 'Best for Homes, Villas & Offices',
-    image: tubularBatteryImg,
-    warranty: '60 Months Total Warranty',
-    serviceNote: 'Free Same-Day Installation',
-    price: '₹13,900',
-    priceNote: 'With old battery swap',
-    href: '/products?selected=exide-inva-tubular-150ah',
-  },
-  {
-    id: 'exide-inverterz-star-1125va',
-    name: 'Exide Inverterz Star 1125VA',
-    fitment: 'Best for 2–3 BHK Power Backup',
-    image: inverterImg,
-    warranty: '24 Months Manufacturer Warranty',
-    serviceNote: 'Free Setup & Load Testing',
-    price: '₹6,450',
-    priceNote: 'Pure sine wave digital UPS',
-    href: '/products?selected=exide-inverterz-star-1125va',
-  },
-]
+const toProductCardItem = (product: ProductRecord): ProductItem => ({
+  id: product.id,
+  name: product.name,
+  fitment: product.fitment || `${product.brand} • ${getCategoryLabel(product.category)}`,
+  image: resolveProductImage(product.image),
+  warranty: product.warranty || 'Manufacturer Warranty Included',
+  serviceNote: product.serviceNote || 'Store & Doorstep Support',
+  price: formatInr(product.price),
+  priceNote: product.priceNote || product.availability,
+  href: `/products?selected=${encodeURIComponent(product.id)}`,
+})
 
 const FeaturedProducts = () => {
-  const showcasedProducts = FEATURED_PRODUCTS.slice(0, 3)
+  const [products, setProducts] = useState<ProductRecord[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    fetchFeaturedProducts()
+      .then((list) => {
+        if (active) {
+          setProducts(list)
+          setError('')
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError('Unable to load featured products right now.')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <section className="featured-section" id="featured-products" aria-label="Featured Products">
@@ -68,11 +77,21 @@ const FeaturedProducts = () => {
           </Link>
         </div>
 
-        <div className="featured-grid">
-          {showcasedProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {isLoading ? (
+          <p className="featured-state-message">Loading featured products...</p>
+        ) : error ? (
+          <p className="featured-state-message">{error}</p>
+        ) : products.length === 0 ? (
+          <p className="featured-state-message">
+            No featured products selected yet. Check out our full catalog.
+          </p>
+        ) : (
+          <div className="featured-grid">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={toProductCardItem(product)} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

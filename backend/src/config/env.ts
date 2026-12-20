@@ -6,9 +6,15 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 5000,
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  trustProxy: process.env.TRUST_PROXY === 'true',
   betterAuth: {
     secret: process.env.BETTER_AUTH_SECRET || '',
     url: process.env.BETTER_AUTH_URL || 'http://localhost:5000',
+  },
+  admin: {
+    name: (process.env.ADMIN_NAME || 'Aasim Khan').trim(),
+    email: (process.env.ADMIN_EMAIL || 'aasimkroc@gmail.com').trim().toLowerCase(),
+    password: process.env.ADMIN_PASSWORD || '',
   },
   db: {
     host: process.env.DB_HOST || '127.0.0.1',
