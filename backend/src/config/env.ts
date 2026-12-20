@@ -22,6 +22,7 @@ export const env = {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME || 'lumiere_db',
+    ssl: process.env.DB_SSL === 'true',
   },
   smtp: {
     host: process.env.SMTP_HOST || '',

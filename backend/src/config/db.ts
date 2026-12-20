@@ -7,6 +7,14 @@ export const authPool = mysql.createPool({
   user: env.db.user,
   password: env.db.password,
   database: env.db.database,
+  ...(env.db.ssl
+    ? {
+        ssl: {
+          minVersion: 'TLSv1.2',
+          rejectUnauthorized: true,
+        },
+      }
+    : {}),
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,

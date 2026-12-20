@@ -78,11 +78,21 @@ const ensureDesignatedAdmin = async () => {
 }
 
 const initDatabase = async () => {
+  const sslConfig = env.db.ssl
+    ? {
+        ssl: {
+          minVersion: 'TLSv1.2' as const,
+          rejectUnauthorized: true,
+        },
+      }
+    : {}
+
   const connection = await mysql.createConnection({
     host: env.db.host,
     port: env.db.port,
     user: env.db.user,
     password: env.db.password,
+    ...sslConfig,
   })
 
   try {
@@ -90,6 +100,11 @@ const initDatabase = async () => {
       `CREATE DATABASE IF NOT EXISTS \`${env.db.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
     )
     console.log(`Database "${env.db.database}" ensured.`)
+  } catch (error) {
+    console.warn(
+      `Could not run CREATE DATABASE for "${env.db.database}" (assuming it already exists on host):`,
+      error instanceof Error ? error.message : error
+    )
   } finally {
     await connection.end()
   }
