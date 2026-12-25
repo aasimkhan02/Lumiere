@@ -354,7 +354,7 @@ const ProductsCatalog = () => {
                       <Link
                         to={`/products/${encodeURIComponent(product.id)}`}
                         className="catalog-card-media"
-                        style={{ display: 'block', textDecoration: 'none' }}
+                        style={{ textDecoration: 'none' }}
                       >
                         <img
                           src={resolveProductImage(product.image)}
