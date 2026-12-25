@@ -2,7 +2,7 @@ import { getMigrations } from 'better-auth/db/migration'
 import mysql, { type RowDataPacket } from 'mysql2/promise'
 import { ADMIN_ROLE, DESIGNATED_ADMIN, USER_ROLE } from '../config/admin.js'
 import { auth } from '../config/auth.js'
-import { authPool, pool } from '../config/db.js'
+import { authPool, getDbConnectionSecurityOptions, pool } from '../config/db.js'
 import { env } from '../config/env.js'
 import { ensureProductsTableAndSeed } from './products.js'
 
@@ -78,21 +78,12 @@ const ensureDesignatedAdmin = async () => {
 }
 
 const initDatabase = async () => {
-  const sslConfig = env.db.ssl
-    ? {
-        ssl: {
-          minVersion: 'TLSv1.2' as const,
-          rejectUnauthorized: true,
-        },
-      }
-    : {}
-
   const connection = await mysql.createConnection({
     host: env.db.host,
     port: env.db.port,
     user: env.db.user,
     password: env.db.password,
-    ...sslConfig,
+    ...getDbConnectionSecurityOptions(),
   })
 
   try {

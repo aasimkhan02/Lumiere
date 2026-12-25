@@ -351,17 +351,26 @@ const ProductsCatalog = () => {
                         </span>
                       )}
 
-                      <div className="catalog-card-media">
+                      <Link
+                        to={`/products/${encodeURIComponent(product.id)}`}
+                        className="catalog-card-media"
+                        style={{ display: 'block', textDecoration: 'none' }}
+                      >
                         <img
                           src={resolveProductImage(product.image)}
                           alt={product.name}
                           className="catalog-card-img"
                           loading="lazy"
                         />
-                      </div>
+                      </Link>
 
                       <div className="catalog-card-info">
-                        <h3 className="catalog-card-title">{product.name}</h3>
+                        <Link
+                          to={`/products/${encodeURIComponent(product.id)}`}
+                          style={{ textDecoration: 'none', color: 'inherit' }}
+                        >
+                          <h3 className="catalog-card-title">{product.name}</h3>
+                        </Link>
                         <span className="catalog-card-price">
                           {formatInr(product.price)}
                         </span>
@@ -391,9 +400,14 @@ const ProductsCatalog = () => {
                           <span>{isAdded ? 'Added' : 'Add to Cart'}</span>
                         </button>
 
-                        <span className="catalog-card-arrow" aria-hidden="true">
+                        <Link
+                          to={`/products/${encodeURIComponent(product.id)}`}
+                          className="catalog-card-arrow"
+                          aria-label={`View ${product.name}`}
+                          style={{ textDecoration: 'none' }}
+                        >
                           &rarr;
-                        </span>
+                        </Link>
                       </div>
                     </article>
                   )

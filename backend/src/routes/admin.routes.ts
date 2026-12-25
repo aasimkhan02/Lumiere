@@ -8,6 +8,7 @@ import {
 } from '../config/uploads.js'
 import {
   mapProductRow,
+  parseGalleryImages,
   slugifyProductId,
   validateProductInput,
   type ProductRow,
@@ -133,10 +134,11 @@ router.post('/products', async (req, res) => {
     await pool.query(
       `INSERT INTO \`products\` (
         \`id\`, \`name\`, \`category\`, \`brand\`, \`availability\`, \`price\`, \`image\`,
-        \`badge_label\`, \`badge_tone\`, \`popularity\`,
+        \`gallery_images\`, \`badge_label\`, \`badge_tone\`, \`popularity\`,
         \`fitment\`, \`warranty\`, \`service_note\`, \`price_note\`,
+        \`short_description\`, \`description\`, \`tags\`,
         \`is_featured\`, \`featured_order\`
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         productId,
         data.name,
@@ -145,6 +147,7 @@ router.post('/products', async (req, res) => {
         data.availability,
         data.price,
         data.image,
+        JSON.stringify(data.galleryImages ?? []),
         data.badgeLabel ?? null,
         data.badgeTone ?? null,
         data.popularity ?? 0,
@@ -152,6 +155,9 @@ router.post('/products', async (req, res) => {
         data.warranty ?? '',
         data.serviceNote ?? '',
         data.priceNote ?? '',
+        data.shortDescription ?? '',
+        data.description ?? '',
+        data.tags ?? '',
         data.isFeatured ? 1 : 0,
         data.isFeatured ? featuredOrder : 0,
       ]
@@ -204,6 +210,7 @@ const handleProductUpdate = async (productId: string, body: unknown, res: Respon
     ['availability', 'availability', (v) => v],
     ['price', 'price', (v) => v],
     ['image', 'image', (v) => v],
+    ['galleryImages', 'gallery_images', (v) => JSON.stringify(v)],
     ['badgeLabel', 'badge_label', (v) => v],
     ['badgeTone', 'badge_tone', (v) => v],
     ['popularity', 'popularity', (v) => v],
@@ -211,6 +218,9 @@ const handleProductUpdate = async (productId: string, body: unknown, res: Respon
     ['warranty', 'warranty', (v) => v],
     ['serviceNote', 'service_note', (v) => v],
     ['priceNote', 'price_note', (v) => v],
+    ['shortDescription', 'short_description', (v) => v],
+    ['description', 'description', (v) => v],
+    ['tags', 'tags', (v) => v],
     ['isFeatured', 'is_featured', (v) => (v ? 1 : 0)],
     ['featuredOrder', 'featured_order', (v) => v],
   ]
@@ -258,6 +268,7 @@ const handleProductUpdate = async (productId: string, body: unknown, res: Respon
     }
 
     const previousImage = existingRows[0].image
+    const previousGallery = parseGalleryImages(existingRows[0].gallery_images)
 
     params.push(productId)
     await pool.query(
@@ -265,8 +276,19 @@ const handleProductUpdate = async (productId: string, body: unknown, res: Respon
       params
     )
 
+    const removedImages = new Set<string>()
     if (data.image && data.image !== previousImage) {
-      await deleteUnusedProductImage(previousImage)
+      removedImages.add(previousImage)
+    }
+    if (data.galleryImages) {
+      for (const oldImg of previousGallery) {
+        if (!data.galleryImages.includes(oldImg)) {
+          removedImages.add(oldImg)
+        }
+      }
+    }
+    for (const img of removedImages) {
+      await deleteUnusedProductImage(img)
     }
 
     const [updatedRows] = await pool.query<ProductRow[]>(
@@ -320,10 +342,11 @@ router.patch('/products/:id/featured', async (req, res) => {
 router.delete('/products/:id', async (req, res) => {
   try {
     const [existingRows] = await pool.query<ProductRow[]>(
-      'SELECT `image` FROM `products` WHERE `id` = ? LIMIT 1',
+      'SELECT `image`, `gallery_images` FROM `products` WHERE `id` = ? LIMIT 1',
       [req.params.id]
     )
     const previousImage = existingRows[0]?.image
+    const previousGallery = parseGalleryImages(existingRows[0]?.gallery_images)
 
     const [result] = await pool.query<{ affectedRows: number } & import('mysql2/promise').ResultSetHeader>(
       'DELETE FROM `products` WHERE `id` = ?',
@@ -338,8 +361,10 @@ router.delete('/products/:id', async (req, res) => {
       return
     }
 
-    if (previousImage) {
-      await deleteUnusedProductImage(previousImage)
+    const cleanupImages = new Set<string>(previousGallery)
+    if (previousImage) cleanupImages.add(previousImage)
+    for (const img of cleanupImages) {
+      await deleteUnusedProductImage(img)
     }
 
     res.json({

@@ -24,16 +24,42 @@ export interface ProductRecord {
   availability: AvailabilityStatus
   price: number
   image: string
+  galleryImages: string[]
   badge: ProductBadge | null
   popularity: number
   fitment: string
   warranty: string
   serviceNote: string
   priceNote: string
+  shortDescription: string
+  description: string
+  tags: string
+  reviewCount: number
+  averageRating: number
   isFeatured: boolean
   featuredOrder: number
   createdAt: string
   updatedAt: string
+}
+
+export interface ProductReviewRecord {
+  id: string
+  productId: string
+  userId: string
+  userName: string
+  rating: number
+  comment: string
+  createdAt: string
+}
+
+export interface ProductDetailResponse {
+  product: ProductRecord
+  reviews: ProductReviewRecord[]
+  relatedProducts: ProductRecord[]
+  navigation: {
+    prevId: string | null
+    nextId: string | null
+  }
 }
 
 export interface ProductPayload {
@@ -44,6 +70,7 @@ export interface ProductPayload {
   availability: AvailabilityStatus
   price: number
   image: string
+  galleryImages: string[]
   badgeLabel: string
   badgeTone: BadgeTone
   popularity: number
@@ -51,6 +78,9 @@ export interface ProductPayload {
   warranty: string
   serviceNote: string
   priceNote: string
+  shortDescription: string
+  description: string
+  tags: string
   isFeatured: boolean
   featuredOrder: number
 }
@@ -145,6 +175,54 @@ export const fetchFeaturedProducts = async (): Promise<ProductRecord[]> => {
     throw new Error(data.message || 'Unable to load featured products.')
   }
   return data.products
+}
+
+export const fetchProductDetail = async (id: string): Promise<ProductDetailResponse> => {
+  const res = await fetch(`${API_BASE_URL}/api/products/${encodeURIComponent(id)}`)
+  const data = (await res.json()) as Partial<ProductDetailResponse> & {
+    success?: boolean
+    message?: string
+  }
+  if (!res.ok || !data.success || !data.product) {
+    throw new Error(data.message || 'Product not found.')
+  }
+  return {
+    product: data.product,
+    reviews: data.reviews ?? [],
+    relatedProducts: data.relatedProducts ?? [],
+    navigation: data.navigation ?? { prevId: null, nextId: null },
+  }
+}
+
+export const submitProductReview = async (
+  productId: string,
+  payload: { rating: number; comment: string }
+): Promise<{
+  reviews: ProductReviewRecord[]
+  reviewCount: number
+  averageRating: number
+}> => {
+  const res = await fetch(`${API_BASE_URL}/api/products/${encodeURIComponent(productId)}/reviews`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(payload),
+  })
+  const data = (await res.json()) as {
+    success?: boolean
+    reviews?: ProductReviewRecord[]
+    reviewCount?: number
+    averageRating?: number
+    message?: string
+  }
+  if (!res.ok || !data.success || !data.reviews) {
+    throw new Error(data.message || 'Unable to submit review.')
+  }
+  return {
+    reviews: data.reviews,
+    reviewCount: Number(data.reviewCount ?? data.reviews.length),
+    averageRating: Number(data.averageRating ?? 0),
+  }
 }
 
 export const fetchAdminProducts = async (): Promise<ProductRecord[]> => {

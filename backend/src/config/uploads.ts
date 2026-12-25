@@ -76,8 +76,8 @@ export const deleteUnusedProductImage = async (imagePath: string): Promise<void>
   }
 
   const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT COUNT(*) AS count FROM `products` WHERE `image` = ?',
-    [imagePath]
+    'SELECT COUNT(*) AS count FROM `products` WHERE `image` = ? OR `gallery_images` LIKE ?',
+    [imagePath, `%${imagePath}%`]
   )
   const refCount = Number(rows[0]?.count ?? 0)
   if (refCount > 0) {

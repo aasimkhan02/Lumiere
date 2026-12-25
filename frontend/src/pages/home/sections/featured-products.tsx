@@ -19,7 +19,7 @@ const toProductCardItem = (product: ProductRecord): ProductItem => ({
   serviceNote: product.serviceNote || 'Store & Doorstep Support',
   price: formatInr(product.price),
   priceNote: product.priceNote || product.availability,
-  href: `/products?selected=${encodeURIComponent(product.id)}`,
+  href: `/products/${encodeURIComponent(product.id)}`,
 })
 
 const FeaturedProducts = () => {

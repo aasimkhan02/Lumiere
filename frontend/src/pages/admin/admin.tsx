@@ -30,6 +30,7 @@ const EMPTY_FORM: ProductPayload = {
   availability: 'In Stock',
   price: 0,
   image: 'locomotive',
+  galleryImages: [],
   badgeLabel: '',
   badgeTone: 'red',
   popularity: 0,
@@ -37,6 +38,9 @@ const EMPTY_FORM: ProductPayload = {
   warranty: '',
   serviceNote: '',
   priceNote: '',
+  shortDescription: '',
+  description: '',
+  tags: '',
   isFeatured: false,
   featuredOrder: 0,
 }
@@ -49,6 +53,7 @@ const toFormState = (product: ProductRecord): ProductPayload => ({
   availability: product.availability,
   price: product.price,
   image: product.image,
+  galleryImages: product.galleryImages ?? [],
   badgeLabel: product.badge?.label ?? '',
   badgeTone: product.badge?.tone ?? 'red',
   popularity: product.popularity,
@@ -56,6 +61,9 @@ const toFormState = (product: ProductRecord): ProductPayload => ({
   warranty: product.warranty,
   serviceNote: product.serviceNote,
   priceNote: product.priceNote,
+  shortDescription: product.shortDescription ?? '',
+  description: product.description ?? '',
+  tags: product.tags ?? '',
   isFeatured: product.isFeatured,
   featuredOrder: product.featuredOrder,
 })
@@ -77,6 +85,7 @@ const AdminDashboard = () => {
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const galleryInputRef = useRef<HTMLInputElement | null>(null)
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -189,6 +198,36 @@ const AdminDashboard = () => {
     }
   }
 
+  const handleGalleryFilesChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+
+    const remainingSlots = 8 - form.galleryImages.length
+    if (remainingSlots <= 0) {
+      setFormError('You can add up to 8 gallery images per product.')
+      return
+    }
+
+    setFormError('')
+    setIsUploadingImage(true)
+    try {
+      const uploadedUrls: string[] = []
+      for (const file of files.slice(0, remainingSlots)) {
+        const url = await uploadAdminProductImage(file)
+        uploadedUrls.push(url)
+      }
+      setForm((prev) => ({
+        ...prev,
+        galleryImages: [...prev.galleryImages, ...uploadedUrls].slice(0, 8),
+      }))
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to upload gallery image.')
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setFormError('')
@@ -219,6 +258,10 @@ const AdminDashboard = () => {
         warranty: form.warranty.trim(),
         serviceNote: form.serviceNote.trim(),
         priceNote: form.priceNote.trim(),
+        shortDescription: form.shortDescription.trim(),
+        description: form.description.trim(),
+        tags: form.tags.trim(),
+        galleryImages: form.galleryImages,
       }
 
       if (editingId) {
@@ -472,6 +515,13 @@ const AdminDashboard = () => {
                             >
                               Edit
                             </button>
+                            <Link
+                              to={`/products/${encodeURIComponent(product.id)}`}
+                              className="admin-row-btn"
+                              style={{ textDecoration: 'none' }}
+                            >
+                              View
+                            </Link>
                             {isConfirming ? (
                               <>
                                 <button
@@ -820,7 +870,96 @@ const AdminDashboard = () => {
                 </div>
 
                 <div className="auth-field admin-span-2">
-                  <span className="admin-section-divider">Featured Card Details</span>
+                  <span className="auth-label">Extra Gallery Images (for Product Page carousel, max 8)</span>
+                  <div className="admin-gallery-row">
+                    <input
+                      ref={galleryInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      className="admin-file-input-hidden"
+                      onChange={handleGalleryFilesChange}
+                    />
+                    {form.galleryImages.map((imgUrl, idx) => (
+                      <div key={`${imgUrl}-${idx}`} className="admin-gallery-thumb">
+                        <img src={resolveProductImage(imgUrl)} alt={`Gallery ${idx + 1}`} />
+                        <button
+                          type="button"
+                          className="admin-gallery-remove"
+                          aria-label={`Remove gallery image ${idx + 1}`}
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              galleryImages: prev.galleryImages.filter((_, i) => i !== idx),
+                            }))
+                          }
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    ))}
+                    {form.galleryImages.length < 8 && (
+                      <button
+                        type="button"
+                        className="admin-gallery-add"
+                        onClick={() => galleryInputRef.current?.click()}
+                        disabled={isUploadingImage || isSaving}
+                      >
+                        + Add Image
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="auth-field admin-span-2">
+                  <span className="admin-section-divider">Product Page &amp; Featured Details</span>
+                </div>
+
+                <div className="auth-field admin-span-2">
+                  <label htmlFor="prod-short-desc" className="auth-label">
+                    Short Description (shown beside image)
+                  </label>
+                  <textarea
+                    id="prod-short-desc"
+                    rows={2}
+                    className="auth-input"
+                    value={form.shortDescription}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, shortDescription: e.target.value }))
+                    }
+                    placeholder="Concise summary displayed under the price on the product page"
+                    maxLength={500}
+                  />
+                </div>
+
+                <div className="auth-field admin-span-2">
+                  <label htmlFor="prod-full-desc" className="auth-label">
+                    Full Description (Description tab)
+                  </label>
+                  <textarea
+                    id="prod-full-desc"
+                    rows={4}
+                    className="auth-input"
+                    value={form.description}
+                    onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                    placeholder="Full details, specs, compatibility, and highlights (blank lines create paragraphs)"
+                    maxLength={5000}
+                  />
+                </div>
+
+                <div className="auth-field admin-span-2">
+                  <label htmlFor="prod-tags" className="auth-label">
+                    Tags (comma-separated)
+                  </label>
+                  <input
+                    id="prod-tags"
+                    type="text"
+                    className="auth-input"
+                    value={form.tags}
+                    onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+                    placeholder="e.g. Swift, i20, 35Ah, Maintenance-Free"
+                    maxLength={255}
+                  />
                 </div>
 
                 <div className="auth-field">

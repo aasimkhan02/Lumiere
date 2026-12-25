@@ -32,6 +32,7 @@ export interface ProductRecord {
   availability: AvailabilityStatus
   price: number
   image: string
+  galleryImages: string[]
   badge: {
     label: string
     tone: BadgeTone
@@ -41,10 +42,35 @@ export interface ProductRecord {
   warranty: string
   serviceNote: string
   priceNote: string
+  shortDescription: string
+  description: string
+  tags: string
+  reviewCount: number
+  averageRating: number
   isFeatured: boolean
   featuredOrder: number
   createdAt: string
   updatedAt: string
+}
+
+export interface ProductReviewRecord {
+  id: string
+  productId: string
+  userId: string
+  userName: string
+  rating: number
+  comment: string
+  createdAt: string
+}
+
+export interface ProductReviewRow extends RowDataPacket {
+  id: string
+  product_id: string
+  user_id: string
+  user_name: string
+  rating: number
+  comment: string
+  created_at: Date | string
 }
 
 export interface ProductRow extends RowDataPacket {
@@ -55,6 +81,7 @@ export interface ProductRow extends RowDataPacket {
   availability: AvailabilityStatus
   price: number
   image: string
+  gallery_images?: string | null
   badge_label: string | null
   badge_tone: BadgeTone | null
   popularity: number
@@ -62,10 +89,26 @@ export interface ProductRow extends RowDataPacket {
   warranty: string
   service_note: string
   price_note: string
+  short_description?: string | null
+  description?: string | null
+  tags?: string | null
+  review_count?: number | string | null
+  average_rating?: number | string | null
   is_featured: number | boolean
   featured_order: number
   created_at: Date | string
   updated_at: Date | string
+}
+
+export const parseGalleryImages = (raw: string | null | undefined): string[] => {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is string => typeof item === 'string' && isValidProductImage(item))
+  } catch {
+    return []
+  }
 }
 
 export const mapProductRow = (row: ProductRow): ProductRecord => ({
@@ -76,6 +119,7 @@ export const mapProductRow = (row: ProductRow): ProductRecord => ({
   availability: row.availability,
   price: Number(row.price),
   image: row.image,
+  galleryImages: parseGalleryImages(row.gallery_images),
   badge:
     row.badge_label && row.badge_tone
       ? {
@@ -88,10 +132,25 @@ export const mapProductRow = (row: ProductRow): ProductRecord => ({
   warranty: row.warranty || '',
   serviceNote: row.service_note || '',
   priceNote: row.price_note || '',
+  shortDescription: row.short_description || '',
+  description: row.description || '',
+  tags: row.tags || '',
+  reviewCount: Number(row.review_count ?? 0),
+  averageRating: row.average_rating ? Math.round(Number(row.average_rating) * 10) / 10 : 0,
   isFeatured: Boolean(row.is_featured),
   featuredOrder: Number(row.featured_order),
   createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
   updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+})
+
+export const mapReviewRow = (row: ProductReviewRow): ProductReviewRecord => ({
+  id: row.id,
+  productId: row.product_id,
+  userId: row.user_id,
+  userName: row.user_name,
+  rating: Number(row.rating),
+  comment: row.comment,
+  createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
 })
 
 export const slugifyProductId = (value: string): string =>
@@ -128,6 +187,7 @@ export interface ValidatedProductInput {
   availability: AvailabilityStatus
   price: number
   image: string
+  galleryImages?: string[]
   badgeLabel: string | null
   badgeTone: BadgeTone | null
   popularity: number
@@ -135,6 +195,9 @@ export interface ValidatedProductInput {
   warranty: string
   serviceNote: string
   priceNote: string
+  shortDescription?: string
+  description?: string
+  tags?: string
   isFeatured: boolean
   featuredOrder: number
 }
@@ -246,11 +309,18 @@ export const validateProductInput = (
     data.popularity = 0
   }
 
-  const textFields: Array<{ key: 'fitment' | 'warranty' | 'serviceNote' | 'priceNote'; max: number; label: string }> = [
+  const textFields: Array<{
+    key: 'fitment' | 'warranty' | 'serviceNote' | 'priceNote' | 'shortDescription' | 'description' | 'tags'
+    max: number
+    label: string
+  }> = [
     { key: 'fitment', max: 160, label: 'Fitment' },
     { key: 'warranty', max: 120, label: 'Warranty' },
     { key: 'serviceNote', max: 120, label: 'Service note' },
     { key: 'priceNote', max: 120, label: 'Price note' },
+    { key: 'shortDescription', max: 500, label: 'Short description' },
+    { key: 'description', max: 5000, label: 'Description' },
+    { key: 'tags', max: 255, label: 'Tags' },
   ]
 
   for (const field of textFields) {
@@ -263,6 +333,32 @@ export const validateProductInput = (
     } else if (options.requireAll) {
       data[field.key] = ''
     }
+  }
+
+  if ('galleryImages' in body) {
+    const rawGallery = body.galleryImages
+    if (rawGallery === null || rawGallery === undefined) {
+      data.galleryImages = []
+    } else if (!Array.isArray(rawGallery) || rawGallery.length > 8) {
+      return { ok: false, message: 'Gallery images must be an array of up to 8 images.' }
+    } else {
+      const cleanGallery: string[] = []
+      for (const item of rawGallery) {
+        if (typeof item !== 'string' || item.trim().length > 512 || !isValidProductImage(item)) {
+          return {
+            ok: false,
+            message: 'Every gallery image must be an uploaded product image, preset key, or http/https URL.',
+          }
+        }
+        const trimmed = item.trim()
+        if (!cleanGallery.includes(trimmed)) {
+          cleanGallery.push(trimmed)
+        }
+      }
+      data.galleryImages = cleanGallery
+    }
+  } else if (options.requireAll) {
+    data.galleryImages = []
   }
 
   if ('isFeatured' in body) {
@@ -470,6 +566,28 @@ const INITIAL_PRODUCTS: ValidatedProductInput[] = [
   },
 ]
 
+const ensureOptionalProductColumns = async (): Promise<void> => {
+  const columnsToEnsure: Array<{ name: string; definition: string }> = [
+    { name: 'short_description', definition: 'TEXT NULL' },
+    { name: 'description', definition: 'TEXT NULL' },
+    { name: 'tags', definition: 'VARCHAR(255) NULL' },
+    { name: 'gallery_images', definition: 'TEXT NULL' },
+  ]
+
+  const [existingRows] = await pool.query<RowDataPacket[]>(
+    `SELECT COLUMN_NAME AS columnName
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products'`
+  )
+  const existingNames = new Set(existingRows.map((row) => String(row.columnName).toLowerCase()))
+
+  for (const col of columnsToEnsure) {
+    if (!existingNames.has(col.name)) {
+      await pool.query(`ALTER TABLE \`products\` ADD COLUMN \`${col.name}\` ${col.definition}`)
+    }
+  }
+}
+
 export const ensureProductsTableAndSeed = async (): Promise<void> => {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS \`products\` (
@@ -480,6 +598,7 @@ export const ensureProductsTableAndSeed = async (): Promise<void> => {
       \`availability\` ENUM('In Stock', 'Out of Stock', 'Pre Order') NOT NULL DEFAULT 'In Stock',
       \`price\` INT UNSIGNED NOT NULL,
       \`image\` VARCHAR(512) NOT NULL DEFAULT 'locomotive',
+      \`gallery_images\` TEXT NULL,
       \`badge_label\` VARCHAR(48) NULL,
       \`badge_tone\` ENUM('red', 'dark') NULL,
       \`popularity\` INT NOT NULL DEFAULT 0,
@@ -487,6 +606,9 @@ export const ensureProductsTableAndSeed = async (): Promise<void> => {
       \`warranty\` VARCHAR(120) NOT NULL DEFAULT '',
       \`service_note\` VARCHAR(120) NOT NULL DEFAULT '',
       \`price_note\` VARCHAR(120) NOT NULL DEFAULT '',
+      \`short_description\` TEXT NULL,
+      \`description\` TEXT NULL,
+      \`tags\` VARCHAR(255) NULL,
       \`is_featured\` TINYINT(1) NOT NULL DEFAULT 0,
       \`featured_order\` INT NOT NULL DEFAULT 0,
       \`created_at\` TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -494,6 +616,25 @@ export const ensureProductsTableAndSeed = async (): Promise<void> => {
       INDEX \`idx_products_category\` (\`category\`),
       INDEX \`idx_products_featured\` (\`is_featured\`, \`featured_order\`),
       INDEX \`idx_products_popularity\` (\`popularity\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `)
+
+  await ensureOptionalProductColumns()
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`product_reviews\` (
+      \`id\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`product_id\` VARCHAR(100) NOT NULL,
+      \`user_id\` VARCHAR(64) NOT NULL,
+      \`user_name\` VARCHAR(120) NOT NULL,
+      \`rating\` TINYINT UNSIGNED NOT NULL,
+      \`comment\` TEXT NOT NULL,
+      \`created_at\` TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+      INDEX \`idx_reviews_product\` (\`product_id\`, \`created_at\`),
+      UNIQUE KEY \`uniq_review_product_user\` (\`product_id\`, \`user_id\`),
+      CONSTRAINT \`fk_reviews_product\`
+        FOREIGN KEY (\`product_id\`) REFERENCES \`products\` (\`id\`)
+        ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `)
 
